@@ -1,15 +1,20 @@
-# Asisten HR — RAG dengan Kontrol Akses Berbasis Peran
+<div align="center">
+
+# Asisten HR: Hybrid RAG dengan Kontrol Akses Berbasis Peran
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![ChromaDB](https://img.shields.io/badge/Vector%20DB-ChromaDB-FF6F00)
+![Search](https://img.shields.io/badge/Search-BM25%20%2B%20Vektor%20(RRF)-2E8B57)
 ![LLM](https://img.shields.io/badge/LLM-Ollama%20%7C%20Gemini%20%7C%20Claude%20%7C%20OpenAI-6E56CF)
+
+</div>
 
 Chatbot HR internal yang menjawab pertanyaan karyawan **hanya berdasarkan dokumen resmi perusahaan**, menyertakan sumber di setiap jawaban, dan **tidak pernah membocorkan dokumen rahasia** kepada pengguna yang tidak berhak.
 
 ![Demo Asisten HR](docs/demo.jpg)
 
-*Karyawan bertanya soal uang dinas dan mendapat jawaban beserta sumbernya. Saat bertanya soal gaji manager (dokumen khusus HR), asisten menolak. Model AI bisa diganti langsung dari kotak input.*
+*Karyawan bertanya iuran JHT dan mendapat jawaban beserta sumbernya. Singkatan seperti "JHT" ditemukan berkat hybrid search. Pertanyaan gaji manager ditolak untuk peran Karyawan, lalu dijawab setelah masuk sebagai Tim HR, karena dokumen gaji disaring di database menurut peran.*
 
 ---
 
@@ -110,8 +115,8 @@ Dari pertanyaan istilah yang gagal, 3 gagal di retrieval, sehingga tidak ada mod
 **Prasyarat:** Python 3.12, serta [Ollama](https://ollama.com) atau API key Gemini/Claude/OpenAI (opsional).
 
 ```powershell
-git clone https://github.com/<username>/asisten-hr-rag.git
-cd asisten-hr-rag
+git clone https://github.com/ryanmhildan/hybrid-rag-hr-assistant.git
+cd hybrid-rag-hr-assistant
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -147,7 +152,7 @@ python -m eval.jalankan_eval --tanpa-juri       # lebih cepat, tanpa LLM-as-a-ju
 ## Struktur Proyek
 
 ```
-asisten-hr-rag/
+hybrid-rag-hr-assistant/
 ├── app/
 │   ├── config.py        # pengaturan: model embedding, ambang jarak, hak akses
 │   ├── embedding.py     # teks → vektor
