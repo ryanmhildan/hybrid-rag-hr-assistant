@@ -1,0 +1,10 @@
+anthropic>=2.14
+fastapi
+uvicorn[standard]
+chromadb
+fastembed
+pypdf
+python-dotenv
+openai
+google-genai
+ollama
