@@ -9,7 +9,7 @@ Chatbot HR internal yang menjawab pertanyaan karyawan **hanya berdasarkan dokume
 
 ![Demo Asisten HR](docs/demo.jpg)
 
-*Karyawan bertanya soal uang dinas dan mendapat jawaban beserta sumbernya. Saat bertanya soal gaji manager (dokumen khusus HR), asisten menolak.*
+*Karyawan bertanya soal uang dinas dan mendapat jawaban beserta sumbernya. Saat bertanya soal gaji manager (dokumen khusus HR), asisten menolak. Model AI bisa diganti langsung dari kotak input.*
 
 ---
 
@@ -31,7 +31,8 @@ Chatbot HR internal yang menjawab pertanyaan karyawan **hanya berdasarkan dokume
 - **Guardrail dua lapis.**
   1. Jika jarak kemiripan potongan terdekat melebihi ambang batas, asisten langsung menolak tanpa memanggil LLM.
   2. Jika LLM menilai dokumen tidak memuat jawaban, ia membalas dengan kalimat penolakan baku.
-- **Multi-provider LLM.** Ollama (lokal), Gemini, Claude, dan OpenAI melalui satu antarmuka (`app/llm.py`). Penyedia dipilih lewat `.env` atau dropdown di halaman chat.
+- **Multi-provider LLM.** Ollama (lokal), Gemini, Claude, dan OpenAI melalui satu antarmuka (`app/llm.py`). Penyedia dipilih lewat `.env` atau menu model di kotak input.
+- **Tambah dokumen dari antarmuka.** Tim HR bisa mengunggah `.md` atau `.pdf` (maks. 5 MB). Dokumen langsung dipotong, di-embed, dan bisa ditanyakan tanpa membangun ulang seluruh database. Peran karyawan ditolak di sisi server.
 - **Tahan gangguan.** Penyedia tanpa API key otomatis jatuh ke mode tanpa AI. Batas kuota Gemini (HTTP 429) ditangani dengan *retry* otomatis.
 - **Evaluasi otomatis.** 25 pertanyaan uji mengukur retrieval, kebocoran akses, ketepatan jawaban (termasuk penilaian LLM-as-a-judge), dan ketepatan penolakan.
 
@@ -89,7 +90,7 @@ Cek kata kunci membuat kedua model tampak setara. Juri LLM menunjukkan perbedaan
 | Vector database | ChromaDB (cosine distance, HNSW) |
 | Embedding | `paraphrase-multilingual-MiniLM-L12-v2` melalui fastembed (ONNX, CPU) |
 | LLM | Ollama, Google Gemini, Anthropic Claude, OpenAI |
-| Frontend | HTML, CSS, dan JavaScript tanpa framework |
+| Frontend | HTML, CSS, dan JavaScript tanpa framework (composer bergaya *liquid glass*, aksesibel lewat keyboard) |
 | Evaluasi | Skrip Python + LLM-as-a-judge |
 
 ## Menjalankan Proyek
@@ -110,7 +111,7 @@ python -m app.ingest          # bangun vector database dari data/dokumen
 uvicorn app.main:app --port 8000
 ```
 
-Buka http://localhost:8000. Ganti **Masuk sebagai** untuk menguji hak akses, dan **Model AI** untuk membandingkan model.
+Buka http://localhost:8000. Ganti peran (**Karyawan / Tim HR**) di kanan atas untuk menguji hak akses, pilih model di kotak input, dan gunakan **Tambah dokumen** (sebagai Tim HR) untuk menambah basis pengetahuan.
 
 ### Konfigurasi (`.env`)
 
@@ -138,10 +139,10 @@ asisten-hr-rag/
 ├── app/
 │   ├── config.py        # pengaturan: model embedding, ambang jarak, hak akses
 │   ├── embedding.py     # teks → vektor
-│   ├── ingest.py        # baca, chunking, simpan ke ChromaDB
+│   ├── ingest.py        # baca, chunking, simpan ke ChromaDB (penuh atau per file)
 │   ├── rag.py           # retrieval + filter akses + guardrail + prompt
 │   ├── llm.py           # satu antarmuka untuk Ollama / Gemini / Claude / OpenAI
-│   ├── main.py          # endpoint FastAPI
+│   ├── main.py          # endpoint FastAPI: tanya, daftar model, unggah dokumen
 │   └── static/          # halaman chat
 ├── data/dokumen/        # dokumen kebijakan HR (fiktif)
 ├── eval/

@@ -5,155 +5,499 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Asisten HR</title>
 <style>
-  :root { --bg:#f6f7f9; --panel:#fff; --text:#1c2430; --muted:#5d6878; --line:#e2e6ec; --brand:#1f6f5c; --brand-soft:#e6f2ee; --warn:#8a5a00; --warn-soft:#fdf3e1; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
-  .wrap { max-width:760px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; padding:0 16px; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 0; border-bottom:1px solid var(--line); }
-  h1 { font-size:18px; margin:0; }
-  header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
-  .pilihan { display:flex; gap:12px; flex-wrap:wrap; justify-content:flex-end; }
-  label.peran { font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; }
-  .model { display:inline-block; margin-top:8px; font-size:11.5px; color:var(--muted); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:1px 8px; }
-  select, input, button { font:inherit; }
-  select { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
-  #chat { flex:1; padding:20px 0; display:flex; flex-direction:column; gap:14px; }
-  .msg { max-width:88%; padding:10px 14px; border-radius:10px; white-space:pre-wrap; }
-  .user { align-self:flex-end; background:var(--brand); color:#fff; }
-  .bot { align-self:flex-start; background:var(--panel); border:1px solid var(--line); }
-  .bot.tolak { background:var(--warn-soft); border-color:#f0d9a8; color:var(--warn); }
-  .sumber { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted); white-space:normal; }
-  .sumber details { margin-top:4px; }
-  .sumber summary { cursor:pointer; }
-  .sumber pre { white-space:pre-wrap; font:12px/1.5 ui-monospace, Consolas, monospace; background:var(--bg); padding:8px; border-radius:6px; margin:6px 0 0; }
-  .contoh { display:flex; flex-wrap:wrap; gap:8px; }
-  .contoh button { border:1px solid var(--line); background:#fff; border-radius:16px; padding:6px 12px; cursor:pointer; color:var(--text); font-size:13px; }
-  .contoh button:hover { border-color:var(--brand); }
-  form { display:flex; gap:8px; padding:14px 0 22px; border-top:1px solid var(--line); position:sticky; bottom:0; background:var(--bg); }
-  form input { flex:1; padding:11px 12px; border:1px solid var(--line); border-radius:8px; }
-  form input:focus, select:focus, button:focus-visible { outline:2px solid var(--brand); outline-offset:1px; }
-  form button { padding:0 18px; border:0; border-radius:8px; background:var(--brand); color:#fff; cursor:pointer; }
-  form button:disabled { opacity:.6; cursor:wait; }
+:root{
+  --fg:#f5f5f6; --mute:#a3a3ab; --dim:#85868b; --line:rgba(214,228,255,.13);
+  --glass:rgba(32,32,36,.62);
+  --a1:#e8f6ff; --a2:#a9dcff; --a3:#5fb2f2; --glow:rgba(95,178,242,.42); --ink:#06233a;
+  --warn:#f3c98b; --warn-bg:rgba(243,180,90,.08); --warn-line:rgba(243,180,90,.22);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:#0b0b0e;
+  background-image:
+    radial-gradient(900px 520px at 15% -10%, rgba(95,178,242,.16), transparent 60%),
+    radial-gradient(700px 480px at 100% 10%, rgba(169,220,255,.08), transparent 60%),
+    radial-gradient(800px 600px at 50% 120%, rgba(95,178,242,.10), transparent 60%);
+  background-attachment:fixed;
+  color:var(--fg);
+  font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:where(button,textarea,summary):focus-visible{outline:2px solid var(--a2);outline-offset:3px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.icon{fill:currentColor;display:block}
+
+.wrap{width:min(760px,100%);margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 18px}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 18px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(160deg,var(--a1),var(--a2) 48%,var(--a3));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 16px var(--glow)}
+.logo .icon{width:15px;height:15px;fill:var(--ink)}
+.brand h1{font-size:16px;font-weight:650;letter-spacing:-.01em;margin:0;line-height:1.2}
+.brand p{margin:0;font-size:12.5px;color:var(--mute)}
+.role{display:flex;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line);flex:none}
+.role-btn{height:30px;padding:0 12px;border-radius:9px;font-size:12.5px;font-weight:500;color:#9d9da4;transition:color .2s,background .2s,box-shadow .2s}
+.role-btn:hover{color:#d4d4d8}
+.role-btn[aria-checked="true"]{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.08));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+
+/* ---------- empty state ---------- */
+#chat{flex:1;display:flex;flex-direction:column;gap:18px;padding:12px 0 24px}
+.hero{margin:auto 0;padding:40px 0 12px;text-align:center}
+.hero h2{font-size:clamp(26px,4.4vw,36px);font-weight:650;letter-spacing:-.03em;line-height:1.12;margin:0 0 10px}
+.hero h2 span{background:linear-gradient(120deg,var(--a1),var(--a2) 45%,var(--a3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0 auto 22px;max-width:520px;color:var(--mute);font-size:14.5px}
+.examples{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.ex{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px 0 10px;border-radius:11px;font-size:13px;color:#b8b8bf;
+  background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);transition:color .2s,background .2s,transform .2s}
+.ex .icon{width:12px;height:12px;fill:var(--a2)}
+.ex:hover{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.07))}
+.ex:active{transform:scale(.97)}
+
+/* ---------- messages ---------- */
+.msg{max-width:88%;animation:rise .45s cubic-bezier(.16,1,.3,1);scroll-margin-bottom:calc(var(--dock-h,200px) + 12px)}
+@keyframes rise{from{opacity:0;transform:translateY(10px);filter:blur(4px)}}
+.msg.user{align-self:flex-end;padding:10px 15px;border-radius:18px 18px 6px 18px;white-space:pre-wrap;
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.07));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.msg.bot{align-self:flex-start;padding:14px 16px;border-radius:18px 18px 18px 6px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px var(--line)}
+.msg.bot .text{white-space:pre-wrap}
+.msg.bot.tolak{background:var(--warn-bg);box-shadow:inset 0 0 0 1px var(--warn-line)}
+.msg.bot.tolak .text{color:var(--warn)}
+.msg.sys{align-self:center;max-width:100%;display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;font-size:12.5px;color:#b9dcf7;
+  background:rgba(95,178,242,.08);box-shadow:inset 0 0 0 1px rgba(95,178,242,.22)}
+.msg.sys .icon{width:11px;height:11px;fill:var(--a2);flex:none}
+.msg.sys.err{color:var(--warn);background:var(--warn-bg);box-shadow:inset 0 0 0 1px var(--warn-line)}
+.msg.sys.err .icon{fill:var(--warn)}
+.meta{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:7px;font-size:11.5px;color:#9a9aa2;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.badge .icon{width:9px;height:9px;fill:var(--a2)}
+.sources{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07);display:grid;gap:4px}
+.sources-title{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-bottom:2px}
+.sources summary{list-style:none;display:flex;gap:8px;align-items:baseline;padding:5px 8px;margin:0 -8px;border-radius:9px;font-size:13px;color:#b4b4bb;cursor:pointer;transition:background .2s,color .2s}
+.sources summary::-webkit-details-marker{display:none}
+.sources summary:hover{background:rgba(255,255,255,.05);color:#fff}
+.sources summary b{color:var(--a2);font-weight:600;font-variant-numeric:tabular-nums}
+.sources pre{margin:6px 0;padding:10px 12px;border-radius:10px;white-space:pre-wrap;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;color:#c9c9ce;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.thinking{display:inline-flex;align-items:center;gap:10px;color:var(--mute);font-size:14px}
+.thinking i{width:6px;height:6px;border-radius:1.5px;background:var(--a2);box-shadow:8px 0 0 -1px var(--a2),-8px 0 0 -1px var(--a2);animation:spin 1s steps(4) infinite;margin:0 8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- composer (liquid glass) ---------- */
+.dock{position:sticky;bottom:0;padding:10px 0 18px;display:flex;flex-direction:column;align-items:center;gap:12px;
+  background:linear-gradient(180deg,rgba(11,11,14,0),rgba(11,11,14,.85) 35%)}
+.card{--mx:50%;--my:0%;position:relative;width:100%;border-radius:26px;padding:20px 16px 14px 22px;background:var(--glass);
+  backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);
+  box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 rgba(255,255,255,.08),0 24px 70px rgba(0,0,0,.5);transition:box-shadow .35s ease}
+.card:focus-within{box-shadow:inset 0 0 0 1px rgba(214,228,255,.24),inset 0 1px 0 rgba(255,255,255,.1),0 0 0 6px rgba(255,255,255,.035),0 24px 70px rgba(0,0,0,.55)}
+.card[data-nudge="true"]{animation:nudge .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes nudge{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(420px circle at var(--mx) var(--my),rgba(255,255,255,.075),transparent 55%)}
+.field{position:relative}
+.input{display:block;width:100%;min-height:50px;max-height:180px;resize:none;border:0;outline:0;background:transparent;color:var(--fg);font:inherit;font-size:16px;line-height:1.55;padding:0;overflow-y:auto}
+.ph{position:absolute;inset:0 0 auto 0;font-size:16px;line-height:1.55;color:var(--dim);pointer-events:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ph[hidden]{display:none}
+.caret{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-2px;background:var(--a2);animation:blink 1s steps(1) infinite}
+.caret[hidden]{display:none}
+@keyframes blink{50%{opacity:0}}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.files:empty{display:none}
+.file{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 9px;border-radius:9px;font-size:12px;color:#c9c9ce;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);max-width:300px}
+.file .icon{width:11px;height:11px;fill:var(--a2);flex:none}
+.file .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file .st{color:var(--dim);white-space:nowrap}
+.file[data-state="ok"] .st{color:var(--a2)}
+.file[data-state="err"]{color:var(--warn)}
+.file[data-state="err"] .icon,.file[data-state="err"] .st{fill:var(--warn);color:var(--warn)}
+.file[data-state="busy"] .icon{animation:spin 1s steps(4) infinite}
+.file button{width:18px;height:18px;border-radius:6px;font-size:13px;color:#9a9aa2;display:grid;place-items:center}
+.file button:hover{background:rgba(255,255,255,.1);color:#fff}
+.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
+.attach{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px 0 9px;border-radius:10px;font-size:12.5px;font-weight:500;color:#a6a6ad;
+  background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);transition:color .2s,background .2s,transform .2s}
+.attach svg{width:17px;height:17px;flex:none}
+.attach:hover{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.07))}
+.attach:active{transform:scale(.96)}
+.right{display:flex;align-items:center;gap:6px;flex:none}
+.model-wrap{position:relative}
+.model{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 10px;border-radius:10px;font-size:12.5px;color:#a3a3aa;transition:background .2s,color .2s}
+.model:hover,.model[aria-expanded="true"]{background:rgba(255,255,255,.07);color:#fff}
+.model .icon{width:11px;height:11px;fill:var(--a2)}
+.chev{width:9px;height:6px;transition:transform .3s}
+.model[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.menu{position:absolute;right:0;bottom:calc(100% + 10px);z-index:5;min-width:250px;padding:6px;border-radius:14px;background:rgba(22,22,26,.94);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 18px 50px rgba(0,0,0,.55);
+  transform-origin:90% 100%;animation:pop .28s cubic-bezier(.16,1,.3,1)}
+.menu[hidden]{display:none}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.96)}}
+.menu-item{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 10px;border-radius:9px;font-size:13.5px;text-align:left}
+.menu-item small{font-size:11.5px;color:#7d7d85}
+.menu-item:hover,.menu-item:focus-visible{background:rgba(255,255,255,.08)}
+.menu-item[aria-checked="true"] span{color:var(--a2)}
+.menu-item[data-ready="false"] small{color:var(--warn)}
+.send{position:relative;width:38px;height:38px;margin-left:4px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(160deg,var(--a1),var(--a2) 48%,var(--a3));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 16px var(--glow);
+  transition:transform .3s cubic-bezier(.16,1,.3,1),filter .2s}
+.send .icon{width:14px;height:14px;fill:var(--ink)}
+.send[data-ready="false"]{filter:saturate(.35) brightness(.8)}
+.send[data-ready="true"]{animation:ready 2.4s ease-in-out infinite}
+.send:disabled{cursor:wait;filter:saturate(.35) brightness(.7);animation:none}
+@keyframes ready{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 26px var(--glow),0 0 0 6px rgba(255,255,255,.04)}}
+.send:not(:disabled):hover{transform:scale(1.07)}
+.send:not(:disabled):active{transform:scale(.94)}
+.hint{margin:0;font-size:12px;color:var(--mute);letter-spacing:.01em}
+.hint kbd{font:inherit;font-size:11px;padding:1px 6px;border-radius:5px;background:rgba(20,20,24,.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#e2e2e7}
+
+@media (max-width:640px){
+  .brand p{display:none}
+  .card{padding:16px 12px 12px 16px;border-radius:22px}
+  .attach span{display:none}
+  .attach{padding:0 9px}
+  .hint{display:none}
+  .msg{max-width:94%}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition-duration:.01ms !important}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div>
-      <h1>Asisten HR</h1>
-      <p>Menjawab dari dokumen resmi PT Nusantara Digital Solusi (perusahaan fiktif)</p>
+    <div class="brand">
+      <span class="logo" data-icon="chat"></span>
+      <div>
+        <h1>Asisten HR</h1>
+        <p>PT Nusantara Digital Solusi · perusahaan fiktif</p>
+      </div>
     </div>
-    <div class="pilihan">
-      <label class="peran">Masuk sebagai
-        <select id="peran">
-          <option value="karyawan">Karyawan</option>
-          <option value="hr">Tim HR</option>
-        </select>
-      </label>
-      <label class="peran">Model AI
-        <select id="penyedia"></select>
-      </label>
+    <div class="role" role="radiogroup" aria-label="Masuk sebagai">
+      <button type="button" class="role-btn" role="radio" aria-checked="true" data-peran="karyawan">Karyawan</button>
+      <button type="button" class="role-btn" role="radio" aria-checked="false" data-peran="hr">Tim HR</button>
     </div>
   </header>
 
   <main id="chat" aria-live="polite">
-    <div class="msg bot">Halo! Tanyakan apa saja soal cuti, lembur, reimburse, BPJS, atau resign.
-      <div class="contoh" style="margin-top:10px">
-        <button type="button">Berapa hari cuti kalau saya menikah?</button>
-        <button type="button">Berapa uang harian dinas untuk supervisor?</button>
-        <button type="button">Berapa gaji pokok seorang manager?</button>
+    <section class="hero" id="hero">
+      <h2>Tanya apa saja soal <span>kebijakan HR</span></h2>
+      <p>Setiap jawaban diambil dari dokumen resmi perusahaan dan menyertakan sumbernya. Dokumen rahasia hanya terbaca oleh Tim HR.</p>
+      <div class="examples">
+        <button type="button" class="ex" data-icon="spark">Berapa hari cuti kalau saya menikah?</button>
+        <button type="button" class="ex" data-icon="spark">Berapa uang harian dinas untuk supervisor?</button>
+        <button type="button" class="ex" data-icon="spark">Berapa gaji pokok seorang manager?</button>
+        <button type="button" class="ex" data-icon="spark">Berapa lama pemberitahuan sebelum resign?</button>
       </div>
-    </div>
+    </section>
   </main>
 
-  <form id="form">
-    <input id="q" placeholder="Tulis pertanyaan..." autocomplete="off" required minlength="3" maxlength="500" aria-label="Pertanyaan">
-    <button id="kirim">Kirim</button>
-  </form>
+  <div class="dock">
+    <form class="card" id="card" data-nudge="false" aria-label="Tanya Asisten HR">
+      <span class="sheen" aria-hidden="true"></span>
+      <div class="field">
+        <label for="q" class="sr">Pertanyaan untuk Asisten HR</label>
+        <textarea id="q" class="input" rows="2" maxlength="500" autocomplete="off"></textarea>
+        <span class="ph" id="ph" aria-hidden="true"><span id="ph-text"></span><i class="caret" id="caret"></i></span>
+      </div>
+      <ul class="files" id="files" aria-label="Dokumen yang diunggah"></ul>
+      <div class="tools">
+        <button type="button" class="attach" id="attach" aria-label="Tambah dokumen ke basis pengetahuan (.md atau .pdf)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.5 6.5l-5.8 5.8a1.6 1.6 0 002.3 2.3l6-6a3.2 3.2 0 00-4.5-4.5l-6.2 6.2a4.8 4.8 0 006.8 6.8l5.3-5.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Tambah dokumen</span>
+        </button>
+        <input type="file" id="file-input" class="sr" tabindex="-1" accept=".md,.pdf" multiple>
+        <div class="right">
+          <div class="model-wrap">
+            <button type="button" class="model" id="model-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+              <span data-icon="bolt"></span>
+              <span id="model-label">Memuat…</span>
+              <svg class="chev" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="menu" id="menu" role="menu" aria-label="Model AI" hidden></div>
+          </div>
+          <button type="submit" class="send" id="send" aria-label="Kirim pertanyaan" data-ready="false">
+            <span data-icon="arrow"></span>
+          </button>
+        </div>
+      </div>
+    </form>
+    <p class="hint"><kbd>Enter</kbd> untuk kirim <span aria-hidden="true">/</span> <kbd>Shift</kbd> + <kbd>Enter</kbd> untuk baris baru</p>
+  </div>
 </div>
 
 <script>
-const chat = document.getElementById("chat");
-const form = document.getElementById("form");
-const q = document.getElementById("q");
-const kirim = document.getElementById("kirim");
-const pilihPenyedia = document.getElementById("penyedia");
-
-async function muatPenyedia() {
-  const data = await (await fetch("/api/penyedia")).json();
-  for (const p of data.daftar) {
-    const opt = document.createElement("option");
-    opt.value = p.id;
-    opt.textContent = p.id + (p.siap ? "" : " (belum siap)");
-    opt.title = p.model;
-    if (p.id === data.bawaan) opt.selected = true;
-    pilihPenyedia.appendChild(opt);
-  }
+/* ---------- ikon piksel 7x7 ---------- */
+const ICONS = {
+  spark: "...#.../...#.../..###../#######/..###../...#.../...#...",
+  chat: "#######/#.....#/#.#.#.#/#.....#/#######/.##..../.#.....",
+  bolt: "....##./...##../..##.../.######/...##../..##.../.##....",
+  check: "......./......#/.....#./#...#../.#.#.../..#..../.......",
+  arrow: "...#.../..###../.#.#.#./#..#..#/...#.../...#.../...#...",
+  clip: "..###../.#...#./.#.#.#./.#.#.#./.#.#.#./.#...#./..###..",
+  lock: "..###../.#...#./.#...#./#######/###.###/###.###/#######",
+};
+function pixelIcon(name) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 7 7");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  (ICONS[name] || ICONS.spark).split("/").forEach((row, y) => {
+    [...row].forEach((c, x) => {
+      if (c !== "#") return;
+      const r = document.createElementNS(ns, "rect");
+      Object.entries({ x: x + .08, y: y + .08, width: .84, height: .84, rx: .12 }).forEach(([k, v]) => r.setAttribute(k, v));
+      svg.appendChild(r);
+    });
+  });
+  return svg;
 }
-muatPenyedia();
+document.querySelectorAll("[data-icon]").forEach((el) => el.prepend(pixelIcon(el.dataset.icon)));
 
-function tambah(kelas, teks) {
+const $ = (id) => document.getElementById(id);
+const chat = $("chat"), card = $("card"), q = $("q"), send = $("send");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let peran = "karyawan", penyedia = null, daftarModel = [], sibuk = false;
+
+/* ---------- peran ---------- */
+document.querySelectorAll(".role-btn").forEach((b) => b.addEventListener("click", () => {
+  peran = b.dataset.peran;
+  document.querySelectorAll(".role-btn").forEach((x) => x.setAttribute("aria-checked", x === b));
+}));
+
+/* ---------- placeholder yang mengetik sendiri ---------- */
+const CONTOH = [
+  "Berapa hari cuti tahunan untuk karyawan kontrak?",
+  "Bagaimana cara menghitung upah lembur di hari libur?",
+  "Apakah biaya internet saat WFH bisa di-reimburse?",
+  "Berapa limit rawat inap asuransi untuk staf?",
+];
+const ph = $("ph"), phText = $("ph-text"), caret = $("caret");
+let fokus = false, ketikan = "";
+function perbaruiPlaceholder() {
+  ph.hidden = q.value.length > 0;
+  caret.hidden = fokus;
+  phText.textContent = fokus ? "Tulis pertanyaan soal cuti, lembur, reimburse, BPJS…" : ketikan;
+}
+(function ketik() {
+  if (reduced) { ketikan = CONTOH[0]; return perbaruiPlaceholder(); }
+  let i = 0, n = 0, mundur = false;
+  const tampil = (t) => { ketikan = t; if (!fokus) phText.textContent = t; };
+  const tick = () => {
+    const teks = CONTOH[i % CONTOH.length];
+    if (!mundur) {
+      tampil(teks.slice(0, ++n));
+      if (n >= teks.length) { mundur = true; return setTimeout(tick, 2200); }
+      return setTimeout(tick, 26 + Math.random() * 40);
+    }
+    n = Math.max(0, n - 3);
+    tampil(teks.slice(0, n));
+    if (n === 0) { mundur = false; i++; return setTimeout(tick, 380); }
+    setTimeout(tick, 14);
+  };
+  setTimeout(tick, 900);
+})();
+q.addEventListener("focus", () => { fokus = true; perbaruiPlaceholder(); });
+q.addEventListener("blur", () => { fokus = false; perbaruiPlaceholder(); });
+q.addEventListener("input", () => {
+  perbaruiPlaceholder();
+  send.dataset.ready = q.value.trim() ? "true" : "false";
+  q.style.height = "auto";
+  q.style.height = Math.min(q.scrollHeight, 180) + "px";
+});
+
+/* ---------- kilau kaca mengikuti pointer ---------- */
+card.addEventListener("pointermove", (e) => {
+  const r = card.getBoundingClientRect();
+  card.style.setProperty("--mx", ((e.clientX - r.left) / r.width) * 100 + "%");
+  card.style.setProperty("--my", ((e.clientY - r.top) / r.height) * 100 + "%");
+});
+
+/* ---------- menu model ---------- */
+const modelBtn = $("model-btn"), menu = $("menu"), modelLabel = $("model-label");
+const NAMA = { ollama: "Ollama", gemini: "Gemini", claude: "Claude", openai: "OpenAI" };
+function pilihModel(id) {
+  penyedia = id;
+  modelLabel.textContent = NAMA[id] || id || "Tidak ada model";
+  menu.querySelectorAll("[role=menuitemradio]").forEach((x) => x.setAttribute("aria-checked", x.dataset.id === id));
+}
+async function muatModel() {
+  try {
+    const data = await (await fetch("/api/penyedia")).json();
+    daftarModel = data.daftar;
+    menu.replaceChildren(...daftarModel.map((m) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "menu-item"; b.dataset.id = m.id; b.dataset.ready = m.siap;
+      b.setAttribute("role", "menuitemradio");
+      const s = document.createElement("span"); s.textContent = NAMA[m.id] || m.id;
+      const n = document.createElement("small"); n.textContent = m.siap ? m.model : "belum siap";
+      b.append(s, n);
+      b.addEventListener("click", () => { pilihModel(m.id); tutupMenu(true); });
+      return b;
+    }));
+    pilihModel(daftarModel.some((m) => m.id === data.bawaan) ? data.bawaan : daftarModel[0]?.id);
+  } catch { modelLabel.textContent = "Model tidak tersedia"; }
+}
+function bukaMenu() {
+  menu.hidden = false;
+  modelBtn.setAttribute("aria-expanded", "true");
+  (menu.querySelector("[aria-checked=true]") || menu.querySelector("[role=menuitemradio]"))?.focus();
+}
+function tutupMenu(kembali) {
+  menu.hidden = true;
+  modelBtn.setAttribute("aria-expanded", "false");
+  if (kembali) modelBtn.focus();
+}
+modelBtn.addEventListener("click", () => (menu.hidden ? bukaMenu() : tutupMenu(false)));
+menu.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  e.preventDefault();
+  const items = [...menu.querySelectorAll("[role=menuitemradio]")];
+  const at = items.indexOf(document.activeElement);
+  items[(at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+});
+document.addEventListener("pointerdown", (e) => {
+  if (!menu.hidden && !menu.contains(e.target) && !modelBtn.contains(e.target)) tutupMenu(false);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) tutupMenu(true); });
+
+/* ---------- pesan ---------- */
+function gulirKeBawah(el) { el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "end" }); }
+function tambahPesan(kelas, teks) {
+  $("hero")?.remove();
   const el = document.createElement("div");
   el.className = "msg " + kelas;
-  el.textContent = teks;
+  if (teks !== undefined) el.textContent = teks;
   chat.appendChild(el);
-  el.scrollIntoView({ behavior: "smooth", block: "end" });
+  gulirKeBawah(el);
   return el;
 }
+function pesanSistem(teks, gagal) {
+  const el = tambahPesan("sys" + (gagal ? " err" : ""));
+  el.append(pixelIcon(gagal ? "lock" : "check"), teks);
+}
+function isiJawaban(el, data) {
+  el.replaceChildren();
+  const t = document.createElement("div");
+  t.className = "text"; t.textContent = data.jawaban;
+  el.appendChild(t);
+  if (data.ditolak) el.classList.add("tolak");
 
-function tampilkanSumber(el, sumber) {
-  if (!sumber.length) return;
-  const box = document.createElement("div");
-  box.className = "sumber";
-  box.append("Sumber:");
-  for (const s of sumber) {
-    const d = document.createElement("details");
-    const sum = document.createElement("summary");
-    sum.textContent = `[${s.nomor}] ${s.judul} (${s.nomor_dokumen}), ${s.bagian}`;
-    const pre = document.createElement("pre");
-    pre.textContent = s.teks;
-    d.append(sum, pre);
-    box.appendChild(d);
+  if (data.sumber?.length) {
+    const box = document.createElement("div");
+    box.className = "sources";
+    const judul = document.createElement("div");
+    judul.className = "sources-title"; judul.textContent = "Sumber";
+    box.appendChild(judul);
+    for (const s of data.sumber) {
+      const d = document.createElement("details");
+      const sum = document.createElement("summary");
+      const no = document.createElement("b"); no.textContent = `[${s.nomor}]`;
+      sum.append(no, ` ${s.judul} · ${s.bagian}`);
+      const pre = document.createElement("pre"); pre.textContent = s.teks;
+      d.append(sum, pre);
+      box.appendChild(d);
+    }
+    el.appendChild(box);
   }
-  el.appendChild(box);
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  const b = document.createElement("span");
+  b.className = "badge";
+  b.append(pixelIcon("bolt"), data.model ? `${NAMA[data.penyedia] || data.penyedia} · ${data.model}` : data.penyedia);
+  meta.appendChild(b);
+  el.appendChild(meta);
 }
 
 async function tanya(pertanyaan) {
-  tambah("user", pertanyaan);
-  const tunggu = tambah("bot", "Mencari di dokumen...");
-  kirim.disabled = true;
+  if (sibuk) return;
+  sibuk = true; send.disabled = true;
+  tambahPesan("user", pertanyaan);
+  const bot = tambahPesan("bot");
+  const tunggu = document.createElement("span");
+  tunggu.className = "thinking";
+  tunggu.append(document.createElement("i"), "Mencari di dokumen…");
+  bot.appendChild(tunggu);
   try {
     const r = await fetch("/api/tanya", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pertanyaan, peran: document.getElementById("peran").value, penyedia: pilihPenyedia.value || null }),
+      body: JSON.stringify({ pertanyaan, peran, penyedia }),
     });
-    if (!r.ok) throw new Error("Server membalas " + r.status);
     const data = await r.json();
-    tunggu.textContent = data.jawaban;
-    if (data.ditolak) tunggu.classList.add("tolak");
-    tampilkanSumber(tunggu, data.sumber);
-    const label = document.createElement("span");
-    label.className = "model";
-    label.textContent = data.model ? `${data.penyedia} · ${data.model}` : data.penyedia;
-    tunggu.appendChild(label);
+    if (!r.ok) throw new Error(data.detail || "Server membalas " + r.status);
+    isiJawaban(bot, data);
   } catch (e) {
-    tunggu.textContent = "Gagal menghubungi server: " + e.message;
-    tunggu.classList.add("tolak");
+    bot.classList.add("tolak");
+    bot.textContent = "Gagal mendapat jawaban: " + e.message;
   } finally {
-    kirim.disabled = false;
-    q.focus();
+    sibuk = false; send.disabled = false;
+    gulirKeBawah(bot);
   }
 }
 
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
+function kirim(e) {
+  e?.preventDefault();
   const teks = q.value.trim();
-  if (teks.length < 3) return;
-  q.value = "";
+  if (teks.length < 3 || sibuk) {
+    card.dataset.nudge = "true";
+    setTimeout(() => (card.dataset.nudge = "false"), 500);
+    q.focus();
+    return;
+  }
+  q.value = ""; q.style.height = "auto";
+  send.dataset.ready = "false";
+  perbaruiPlaceholder();
   tanya(teks);
+}
+card.addEventListener("submit", kirim);
+q.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) kirim(e);
 });
-document.querySelectorAll(".contoh button").forEach((b) => b.addEventListener("click", () => tanya(b.textContent)));
+document.querySelectorAll(".ex").forEach((b) => b.addEventListener("click", () => tanya(b.textContent.trim())));
+
+/* ---------- tambah dokumen ---------- */
+const fileInput = $("file-input"), files = $("files");
+$("attach").addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => {
+  [...fileInput.files].slice(0, 4).forEach(unggah);
+  fileInput.value = "";
+});
+async function unggah(f) {
+  const li = document.createElement("li");
+  li.className = "file"; li.dataset.state = "busy";
+  const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = f.name;
+  const st = document.createElement("span"); st.className = "st"; st.textContent = "mengindeks…";
+  const x = document.createElement("button");
+  x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Tutup " + f.name);
+  x.addEventListener("click", () => li.remove());
+  li.append(pixelIcon("clip"), nm, st, x);
+  files.appendChild(li);
+
+  const body = new FormData();
+  body.append("file", f);
+  body.append("peran", peran);
+  try {
+    const r = await fetch("/api/dokumen", { method: "POST", body });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || "Gagal mengunggah");
+    li.dataset.state = "ok";
+    st.textContent = `${data.potongan} potongan`;
+    pesanSistem(`${data.file} ditambahkan (${data.potongan} potongan). Isinya sekarang bisa ditanyakan.`);
+  } catch (e) {
+    li.dataset.state = "err";
+    st.textContent = "gagal";
+    pesanSistem(`${f.name}: ${e.message}`, true);
+  }
+}
+
+// Tinggi kotak input dipakai agar pesan terbaru tidak tertutup saat digulir.
+new ResizeObserver(([e]) => document.documentElement.style.setProperty("--dock-h", e.target.offsetHeight + "px"))
+  .observe(document.querySelector(".dock"));
+
+muatModel();
+perbaruiPlaceholder();
 </script>
 </body>
 </html>
