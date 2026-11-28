@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from app.config import FOLDER_DOKUMEN
 from app.ingest import FORMAT_DIDUKUNG, tambah_file
 from app.llm import nama_model, penyedia_aktif, penyedia_bawaan, siap
-from app.rag import _koleksi, jawab
+from app.rag import _koleksi, jawab, reset_indeks
 
 app = FastAPI(title="Asisten HR (RAG)")
 HALAMAN = Path(__file__).parent / "static" / "index.html"
@@ -74,6 +74,7 @@ async def unggah_dokumen(file: UploadFile = File(...), peran: str = Form("karyaw
     if jumlah == 0:
         tujuan.unlink(missing_ok=True)
         raise HTTPException(status_code=400, detail="Tidak ada teks yang bisa dibaca dari file ini.")
+    reset_indeks()  # indeks BM25 dibangun ulang saat pertanyaan berikutnya
     return {"file": aman, "potongan": jumlah}
 
 

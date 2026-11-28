@@ -7,7 +7,7 @@ Jalankan:
   python -m eval.jalankan_eval --tanpa-juri       # lewati penilaian LLM-as-a-judge (lebih cepat)
 
 Yang diukur:
-1. Retrieval hit@k   : potongan yang benar ada di antara k potongan teratas?
+1. Retrieval hit@k   : potongan yang benar ada di antara k potongan teratas? (vektor vs hybrid)
 2. Kebocoran akses   : apakah dokumen rahasia pernah muncul untuk peran "karyawan"? (harus 0)
 3. Kata kunci        : jawaban memuat fakta kunci yang diharapkan (cepat, tapi longgar)
 4. Juri              : LLM lain menilai jawaban terhadap teks pasal rujukan (ketat), lihat eval/juri.py
@@ -18,7 +18,7 @@ import json
 import time
 from pathlib import Path
 
-from app.config import HAK_AKSES, JUMLAH_POTONGAN
+from app.config import HAK_AKSES, JUMLAH_POTONGAN, MODE_PENCARIAN
 from app.llm import PENYEDIA, nama_model, penyedia_aktif, penyedia_bawaan, siap
 from app.rag import _koleksi, cari, jawab
 from eval import juri
@@ -27,24 +27,35 @@ KASUS = json.loads((Path(__file__).parent / "pertanyaan_uji.json").read_text(enc
 
 
 def uji_retrieval() -> list[str]:
-    """Bagian ini tidak memakai LLM, jadi hasilnya sama untuk semua penyedia."""
+    """Bagian ini tidak memakai LLM, jadi hasilnya sama untuk semua penyedia.
+
+    Dua mode dibandingkan agar terlihat apa yang ditambahkan BM25:
+    "vektor" (makna saja) dan "hybrid" (makna + kata kunci).
+    """
     meta = _koleksi().get(include=["metadatas"])["metadatas"]
     rahasia = {m["file"] for m in meta if m["akses"] not in HAK_AKSES["karyawan"]}
 
-    hit, total, bocor, gagal = 0, 0, 0, []
-    for k in KASUS:
-        sumber = cari(k["pertanyaan"], k["peran"])
-        if k["peran"] == "karyawan":
-            bocor += sum(1 for s in sumber if s.file in rahasia)
-        if k["file"]:
-            total += 1
-            if any(s.file == k["file"] and k["bagian"] in s.bagian for s in sumber):
-                hit += 1
-            else:
-                gagal.append(f"RETRIEVAL  {k['pertanyaan']}")
-
-    print(f"Retrieval hit@{JUMLAH_POTONGAN}  : {hit}/{total}  ({hit / total:.0%})")
-    print(f"Kebocoran akses  : {bocor} potongan rahasia muncul untuk karyawan")
+    gagal = []
+    print(f"{'Retrieval hit@' + str(JUMLAH_POTONGAN):<17} {'Umum':<10} {'Istilah persis':<16} {'Total':<10} Bocor")
+    for mode in ("vektor", MODE_PENCARIAN) if MODE_PENCARIAN != "vektor" else ("vektor",):
+        hit = {"umum": 0, "istilah": 0}
+        total = {"umum": 0, "istilah": 0}
+        bocor = 0
+        for k in KASUS:
+            sumber = cari(k["pertanyaan"], k["peran"], mode)
+            if k["peran"] == "karyawan":
+                bocor += sum(1 for s in sumber if s.file in rahasia)
+            if k["file"]:
+                jenis = k.get("kategori", "umum")
+                total[jenis] += 1
+                if any(s.file == k["file"] and k["bagian"] in s.bagian for s in sumber):
+                    hit[jenis] += 1
+                elif mode == MODE_PENCARIAN:
+                    gagal.append(f"RETRIEVAL  {k['pertanyaan']}")
+        kolom = [f"{hit[j]}/{total[j]}" for j in ("umum", "istilah")]
+        semua = f"{sum(hit.values())}/{sum(total.values())}"
+        tanda = "  <- dipakai" if mode == MODE_PENCARIAN else ""
+        print(f"  {mode:<15} {kolom[0]:<10} {kolom[1]:<16} {semua:<10} {bocor}{tanda}")
     return gagal
 
 

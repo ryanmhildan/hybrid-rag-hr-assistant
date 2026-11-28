@@ -3,8 +3,11 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 import chromadb
+import numpy as np
 
-from app.config import BATAS_JARAK, FOLDER_DB, HAK_AKSES, JUMLAH_POTONGAN, NAMA_KOLEKSI
+from app.bm25 import BM25, gabung_rrf
+from app.config import (BATAS_CAKUPAN, BATAS_JARAK, FOLDER_DB, HAK_AKSES, JUMLAH_KANDIDAT,
+                        JUMLAH_POTONGAN, MODE_PENCARIAN, NAMA_KOLEKSI)
 from app.embedding import embed
 from app.llm import LLMMenolak, nama_model, penyedia_aktif, penyedia_bawaan, siap, tanya_llm
 
@@ -30,8 +33,9 @@ class Sumber:
     nomor_dokumen: str
     file: str
     bagian: str
-    jarak: float
+    jarak: float      # jarak cosine pencarian vektor (makin kecil makin mirip)
     teks: str
+    bm25: float = 0.0  # skor kata kunci BM25 (makin besar makin cocok)
 
 
 @dataclass
@@ -48,22 +52,78 @@ def _koleksi():
     return chromadb.PersistentClient(path=str(FOLDER_DB)).get_collection(NAMA_KOLEKSI)
 
 
-def cari(pertanyaan: str, peran: str) -> list[Sumber]:
-    """Retrieval: ambil potongan terdekat, HANYA dari dokumen yang boleh dibaca peran ini."""
+@lru_cache(maxsize=len(HAK_AKSES))
+def _indeks_bm25(peran: str):
+    """Indeks BM25 dibangun dari potongan yang BOLEH dibaca peran ini saja,
+    jadi filter hak akses tetap berlaku di jalur kata kunci."""
+    data = _koleksi().get(where=_filter_akses(peran), include=["documents", "metadatas"])
+    return data["ids"], data["documents"], data["metadatas"], BM25(data["documents"])
+
+
+def reset_indeks():
+    """Dipanggil setelah dokumen baru diunggah, agar indeks BM25 ikut diperbarui."""
+    _indeks_bm25.cache_clear()
+
+
+def _filter_akses(peran: str) -> dict:
     if peran not in HAK_AKSES:
         raise ValueError(f"Peran tidak dikenal: {peran}")
-    hasil = _koleksi().query(
-        query_embeddings=embed([pertanyaan]),
-        n_results=JUMLAH_POTONGAN,
-        # Filter hak akses dijalankan DI DATABASE, jadi dokumen rahasia
-        # tidak pernah sampai ke LLM untuk pengguna yang tidak berhak.
-        where={"akses": {"$in": HAK_AKSES[peran]}},
-    )
+    return {"akses": {"$in": HAK_AKSES[peran]}}
+
+
+def cari(pertanyaan: str, peran: str, mode: str = MODE_PENCARIAN) -> list[Sumber]:
+    """Retrieval: ambil potongan paling relevan, HANYA dari dokumen yang boleh dibaca peran ini.
+
+    mode "vektor": pencarian makna saja.
+    mode "hybrid": pencarian makna + kata kunci (BM25), peringkatnya digabung dengan RRF.
+    """
+    # Filter hak akses dijalankan DI DATABASE, jadi dokumen rahasia
+    # tidak pernah sampai ke LLM untuk pengguna yang tidak berhak.
+    filter_akses = _filter_akses(peran)
+    vektor_tanya = np.array(embed([pertanyaan])[0])
+    hasil = _koleksi().query(query_embeddings=[vektor_tanya.tolist()], n_results=JUMLAH_KANDIDAT,
+                             where=filter_akses)
+    jarak = dict(zip(hasil["ids"][0], hasil["distances"][0]))
+    data = {i: (t, m) for i, t, m in zip(hasil["ids"][0], hasil["documents"][0], hasil["metadatas"][0])}
+    urutan = hasil["ids"][0]
+    skor_bm25: dict[str, float] = {}
+    cakupan: dict[str, float] = {}
+
+    if mode == "hybrid":
+        ids, dokumen, metas, indeks = _indeks_bm25(peran)
+        skor = indeks.skor(pertanyaan)
+        cocok = indeks.cakupan(pertanyaan)
+        urut_bm25 = sorted((i for i in range(len(ids)) if skor[i] > 0), key=lambda i: -skor[i])
+        urut_bm25 = urut_bm25[:JUMLAH_KANDIDAT]
+        for i in urut_bm25:
+            skor_bm25[ids[i]] = skor[i]
+            cakupan[ids[i]] = cocok[i]
+            data.setdefault(ids[i], (dokumen[i], metas[i]))
+        urutan = gabung_rrf(urutan, [ids[i] for i in urut_bm25])
+        # Kelemahan RRF: potongan yang hanya juara di BM25 bisa kalah oleh potongan yang
+        # "lumayan" di kedua daftar. Jika hampir semua kata penting pertanyaan ada di satu
+        # potongan, itu sinyal kuat, jadi potongan seperti itu didahulukan (urutan stabil).
+        urutan.sort(key=lambda i: cakupan.get(i, 0) < BATAS_CAKUPAN)
+
+        # Potongan yang hanya ditemukan BM25 belum punya jarak vektor: hitung sendiri.
+        belum = [i for i in urutan if i not in jarak]
+        if belum:
+            emb = _koleksi().get(ids=belum, include=["embeddings"])
+            for i, e in zip(emb["ids"], emb["embeddings"]):
+                e = np.array(e)
+                jarak[i] = float(1 - e @ vektor_tanya / (np.linalg.norm(e) * np.linalg.norm(vektor_tanya)))
+
     sumber = []
-    for teks, meta, jarak in zip(hasil["documents"][0], hasil["metadatas"][0], hasil["distances"][0]):
-        if jarak <= BATAS_JARAK:
+    for id_ in urutan:
+        # Potongan dianggap relevan jika maknanya cukup dekat ATAU hampir semua
+        # kata penting pertanyaan ada di potongan itu (istilah persis seperti "JHT").
+        if jarak[id_] <= BATAS_JARAK or cakupan.get(id_, 0) >= BATAS_CAKUPAN:
+            teks, meta = data[id_]
             sumber.append(Sumber(len(sumber) + 1, meta["judul"], meta["nomor"], meta["file"],
-                                 meta["bagian"], round(jarak, 3), teks))
+                                 meta["bagian"], round(jarak[id_], 3), teks,
+                                 round(skor_bm25.get(id_, 0), 2)))
+        if len(sumber) == JUMLAH_POTONGAN:
+            break
     return sumber
 
 
